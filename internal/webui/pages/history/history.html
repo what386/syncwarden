@@ -1,0 +1,154 @@
+{{define "history"}}<!doctype html>
+<html lang="en">
+<head>
+  {{template "head"}}
+  <title>History · Syncwarden</title>
+  <link rel="stylesheet" href="/assets/shared/activity.css">
+  <link rel="stylesheet" href="/assets/shared/charts.css">
+  <link rel="stylesheet" href="/assets/history/history.css">
+  <script src="/assets/history/history.js" defer></script>
+</head>
+<body>
+  {{template "navigation" .}}
+  {{$h := .History}}{{$m := $h.Metrics}}{{$latest := $m.LatestInterval}}
+  <main class="shell">
+    <header class="page-heading">
+      <div><h1>History</h1><p>Review synchronization performance and past operations.</p></div>
+    </header>
+    <section class="panel history-health">
+      <div class="history-head"><h2>Synchronization health</h2><small>Last 24 hours</small></div>
+      <div class="history-body">
+        <dl class="history-metrics">
+          <div><dt>Success rate</dt><dd>{{if $m.Rate}}{{$m.Rate}}{{else}}—{{end}}</dd></div>
+          <div><dt>Operations</dt><dd>{{$m.Health.Total}}</dd></div>
+          <div><dt>Successful</dt><dd>{{$m.Health.Successful}}</dd></div>
+          <div><dt>Warnings</dt><dd>{{$m.Health.Partial}}</dd></div>
+          <div><dt>Failed</dt><dd>{{$m.Health.Failed}}</dd></div>
+        </dl>
+        <div class="health-timeline" role="group" aria-label="Synchronization health in half-hour intervals">
+          {{range $i, $slot := $m.Intervals}}
+          <button type="button" class="health-segment" data-state="{{$slot.State}}" aria-controls="health-interval-{{$i}}"
+             aria-label="{{date $slot.Start}} to {{date $slot.End}} · {{$slot.State}}" title="{{date $slot.Start}} to {{date $slot.End}} · {{$slot.State}}"
+             {{if eq $i $latest}}aria-pressed="true"{{else}}aria-pressed="false" tabindex="-1"{{end}}></button>
+          {{end}}
+        </div>
+        <div class="health-axis" aria-hidden="true"><span>24h ago</span><span>18h ago</span><span>12h ago</span><span>6h ago</span><span>Now</span></div>
+        <div class="health-legend"><span data-state="Successful">Successful</span><span data-state="Failed">Failed</span><span data-state="Warning">Warning</span><span data-state="No data">No data</span></div>
+        <div class="health-intervals" aria-live="polite">
+          {{range $i, $slot := $m.Intervals}}
+          <div id="health-interval-{{$i}}" {{if ne $i $latest}}hidden{{end}}>
+            <strong>{{if eq $i $latest}}Latest 30 minutes{{else}}{{template "time" $slot.Start}} – {{template "time" $slot.End}}{{end}}</strong>
+            <p>{{$slot.State}} · {{$slot.Checks}} revision {{if eq $slot.Checks 1}}check{{else}}checks{{end}} · {{$slot.Syncs}} full {{if eq $slot.Syncs 1}}sync{{else}}syncs{{end}}{{if $slot.Total}} · {{$slot.Successful}} successful, {{$slot.Partial}} partial, {{$slot.Failed}} failed{{end}}</p>
+          </div>
+          {{end}}
+        </div>
+      </div>
+    </section>
+    <section class="panel history-performance" aria-label="Synchronization performance">
+      <section>
+        <h2>Sync duration</h2>
+        {{with $m.Duration}}{{if .Points}}
+        <dl class="history-metrics compact">
+          <div><dt>Latest</dt><dd>{{.Latest}}</dd></div>
+          <div><dt>Average</dt><dd>{{.Mean}}</dd></div>
+          <div><dt>Peak</dt><dd>{{.Peak}}</dd></div>
+        </dl>
+        <div class="numeric-plot">
+          {{template "plot-y-axis" $m.DurationScale}}
+          <svg class="plot-surface history-plot" viewBox="0 0 400 100" preserveAspectRatio="none" role="img" aria-label="Full sync duration over the last 24 hours">
+            {{template "plot-grid" $m.DurationScale}}{{template "history-series" .}}
+          </svg>
+          {{template "plot-x-axis" $m.Times}}
+        </div>
+        <small>Manual and automatic full syncs</small>
+        {{else}}<p>No full sync durations recorded.</p>{{end}}{{end}}
+      </section>
+      <section>
+        <h2>Endpoint latency</h2>
+        {{if $m.HasLatency}}
+        <dl class="latency-metrics">
+          {{range $m.Latency}}
+          <div class="{{.Color}}"><dt>{{.Name}}</dt><dd>{{if .Latest}}{{.Latest}}{{else}}—{{end}}</dd></div>
+          {{end}}
+        </dl>
+        <div class="numeric-plot">
+          {{template "plot-y-axis" $m.LatencyScale}}
+          <svg class="plot-surface history-plot" viewBox="0 0 400 100" preserveAspectRatio="none" role="img" aria-label="Per-vault revision request latency over the last 24 hours">
+            {{template "plot-grid" $m.LatencyScale}}{{range $m.Latency}}{{if .Points}}{{template "history-series" .}}{{end}}{{end}}
+          </svg>
+          {{template "plot-x-axis" $m.Times}}
+        </div>
+        <small>Latest revision request per vault · chart shows 30-minute averages</small>
+        {{else}}<p>No successful revision request timings recorded.</p>{{end}}
+      </section>
+      <section>
+        <h2>Item transfers</h2>
+        <dl class="history-metrics compact"><div><dt>Transferred</dt><dd>{{$m.Items}}</dd></div></dl>
+        <p>{{$m.Passkeys}} passkeys · {{$m.Attachments}} attachments</p>
+        {{if $m.Items}}{{template "plot-bars" $m.Transfers}}{{end}}
+        <small>Last 24 hours · verified writes from full syncs</small>
+      </section>
+    </section>
+    <section class="panel" id="operations">
+      <div class="history-head"><h2>Operations</h2><small>All retained history</small></div>
+      <form method="get" action="/history#operations" class="operation-filters">
+        <label>Type
+          <select name="type">
+            <option value="">All types</option>
+            <option value="Sync and checks" {{if eq $h.Filters.Type "Sync and checks"}}selected{{end}}>Sync and checks</option>
+            <option value="Sync" {{if eq $h.Filters.Type "Sync"}}selected{{end}}>Sync</option>
+            <option value="Revision check" {{if eq $h.Filters.Type "Revision check"}}selected{{end}}>Revision check</option>
+            <option value="Backup" {{if eq $h.Filters.Type "Backup"}}selected{{end}}>Backup</option>
+            <option value="Conflict resolution" {{if eq $h.Filters.Type "Conflict resolution"}}selected{{end}}>Conflict resolution</option>
+            <option value="Restore" {{if eq $h.Filters.Type "Restore"}}selected{{end}}>Restore</option>
+          </select>
+        </label>
+        <label>Trigger
+          <select name="trigger">
+            <option value="">All triggers</option>
+            <option value="Automatic" {{if eq $h.Filters.Trigger "Automatic"}}selected{{end}}>Automatic</option>
+            <option value="Manual" {{if eq $h.Filters.Trigger "Manual"}}selected{{end}}>Manual</option>
+          </select>
+        </label>
+        <label>Status
+          <select name="status">
+            <option value="">All statuses</option>
+            <option value="Successful" {{if eq $h.Filters.Status "Successful"}}selected{{end}}>Successful</option>
+            <option value="Partial" {{if eq $h.Filters.Status "Partial"}}selected{{end}}>Partial</option>
+            <option value="Failed" {{if eq $h.Filters.Status "Failed"}}selected{{end}}>Failed</option>
+          </select>
+        </label>
+        <label>Outcome
+          <select name="outcome">
+            <option value="">All outcomes</option>
+            <option value="changes" {{if eq $h.Filters.Outcome "changes"}}selected{{end}}>Changes applied</option>
+            <option value="conflicts" {{if eq $h.Filters.Outcome "conflicts"}}selected{{end}}>Conflicts</option>
+            <option value="idle" {{if eq $h.Filters.Outcome "idle"}}selected{{end}}>Idle checks</option>
+            <option value="backup" {{if eq $h.Filters.Outcome "backup"}}selected{{end}}>Backup activity</option>
+          </select>
+        </label>
+        <button type="submit">Apply filters</button>
+      </form>
+      {{if $h.Operations}}
+      <div class="operation-head" aria-hidden="true"><span>Time</span><span>Operation</span><span>Result</span><span>Duration</span></div>
+      {{range $h.Operations}}{{template "activity-row" .}}{{end}}
+      <div class="history-pagination">
+        <small>Showing {{$h.First}}–{{$h.Last}} of {{$h.Total}} operations</small>
+        {{if gt $h.Pages 1}}<nav aria-label="Operation pages">
+          {{if $h.Previous}}<a class="button" href="{{$h.Previous}}">Previous</a>{{end}}
+          <small>Page {{$h.Page}} of {{$h.Pages}}</small>
+          {{if $h.Next}}<a class="button" href="{{$h.Next}}">Next</a>{{end}}
+        </nav>{{end}}
+      </div>
+      {{else}}<p class="history-body">No matching operations.</p>{{end}}
+    </section>
+  </main>
+</body>
+</html>{{end}}
+
+{{define "history-series"}}
+<g class="history-series {{.Color}}">
+  <polyline points="{{.Line}}" vector-effect="non-scaling-stroke"/>
+  {{range .Points}}<circle cx="{{.X}}" cy="{{.Y}}" r="1.8"><title>{{.Label}}</title></circle>{{end}}
+</g>
+{{end}}

@@ -1,0 +1,247 @@
+{{define "index"}}<!doctype html>
+<html lang="en">
+<head>
+  {{template "head"}}
+  <title>Overview · Syncwarden</title>
+  <link rel="stylesheet" href="/assets/shared/charts.css">
+  <link rel="stylesheet" href="/assets/index.css">
+  <link rel="stylesheet" href="/assets/shared/activity.css">
+  <script src="/assets/index.js" defer></script>
+</head>
+<body>
+  {{template "navigation" .}}
+  <main class="shell">
+    {{template "page-error" .}}
+    <p id="connection-status" class="notice error" role="status" hidden>Live updates are unavailable. The information below may be out of date.</p>
+    <div id="dashboard">{{template "dashboard" .}}</div>
+    <dialog id="preview-dialog" class="preview-dialog" aria-labelledby="preview-title">
+      <div class="panel-head">
+        <h2 id="preview-title">Sync preview</h2>
+        <form method="dialog"><button autofocus>Close</button></form>
+      </div>
+      <div id="preview-result" aria-live="polite"></div>
+    </dialog>
+  </main>
+</body>
+</html>{{end}}
+
+{{define "dashboard"}}{{$d := .Dashboard}}
+<header class="page-heading">
+  <div><h1>Overview</h1><p>Monitor vault synchronization and backups.</p></div>
+  {{if $d.Configured}}
+  <form method="post" action="/operations" class="actions">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    {{if and $d.LinkedPropagation $d.ConflictCount}}
+    <button class="conflict-action" name="action" value="inspect-conflicts" aria-haspopup="dialog" aria-controls="preview-dialog" {{if $d.Active}}disabled{{end}}>Resolve conflicts <span data-dashboard-conflict-count class="status error">{{$d.ConflictCount}}</span></button>
+    {{end}}
+    <button name="action" value="preview" aria-haspopup="dialog" aria-controls="preview-dialog" {{if $d.Active}}disabled{{end}}>Preview changes</button>
+    {{if $d.Automatic}}
+    <button name="action" value="pause" {{if $d.Active}}disabled{{end}}>Pause watcher</button>
+    {{else}}
+    <button name="action" value="resume" {{if $d.Active}}disabled{{end}}>Enable watcher</button>
+    {{end}}
+    <button class="primary" name="action" value="sync" {{if $d.Active}}disabled{{end}}>{{template "icon" "refresh-cw"}}Sync now</button>
+    <details class="actions-menu" data-dashboard-disclosure="actions">
+      <summary class="button" aria-label="More actions" title="More actions">{{template "icon" "ellipsis"}}</summary>
+      <div class="actions-popover"><button name="action" value="doctor" {{if $d.Active}}disabled{{end}}>Run diagnostics</button></div>
+    </details>
+  </form>
+  {{end}}
+</header>
+{{if and $d.Active (not $d.Syncing)}}<p class="notice" role="status"><span class="dot pulse"></span>{{$d.Active}} in progress</p>{{end}}
+{{if not $d.Configured}}
+<section class="panel setup">
+  <h2>Connect your vaults</h2>
+  {{if $d.ConfigError}}<p class="error-text">{{$d.ConfigError}}</p>{{else}}<p>Add at least two vault endpoints to start synchronizing.</p>{{end}}
+  <a href="/endpoints" class="button primary">Open endpoints</a> <a href="/settings" class="button">Settings</a>
+</section>
+{{else}}
+{{if $d.WatchError}}<p class="notice error">Watcher · {{$d.WatchError}}</p>{{end}}
+{{if and $d.RunError (ne $d.RunError $d.WatchError)}}<p class="notice error">{{$d.RunError}}</p>{{end}}
+<section class="topology" aria-labelledby="syncwarden-title">
+  <div class="topology-hub{{if $d.Syncing}} is-syncing{{end}}">
+    <h2 id="syncwarden-title">{{template "icon" "refresh-cw"}}{{if $d.Syncing}}Syncing{{else}}Syncwarden{{end}}</h2>
+    {{if $d.Syncing}}
+    {{with $d.SyncProgress}}
+    <div class="hub-status" role="status">
+      <p class="sync-phase" {{if .Endpoint}}title="{{.Endpoint}}"{{end}}>{{syncPhase .Stage}}{{if .Endpoint}} · {{.Endpoint}}{{end}}</p>
+      {{if .VaultsChecked}}<p>{{.ItemsChecked}} {{if eq .ItemsChecked 1}}item{{else}}items{{end}} checked</p>{{end}}
+      {{if .PlanReady}}
+        <p>{{if .ChangesPlanned}}{{.ChangesApplied}} of {{.ChangesPlanned}} changes applied{{else}}No changes planned{{end}}</p>
+        {{if .ChangesPlanned}}<progress aria-label="Changes applied" max="{{.ChangesPlanned}}" value="{{.ChangesApplied}}"></progress>{{end}}
+      {{end}}
+    </div>
+    {{end}}
+    {{else}}
+    <div class="hub-status">
+      <p>
+        {{if not $d.Automatic}}<span class="dot"></span>Automatic sync paused
+        {{else if $d.WatchError}}<span class="dot bad"></span>Watcher needs attention
+        {{else if $d.LastChecked.IsZero}}<span class="dot pulse"></span>Checking vaults
+        {{else}}<span class="dot good"></span>Watching for changes{{end}}
+      </p>
+      <p id="latest-sync-title">
+        {{with $d.LatestSync}}
+          Latest sync {{if eq .Status "success"}}successful{{else}}failed{{end}} · {{template "time" .Finished}}
+        {{else}}
+          {{if $d.LastSync.IsZero}}Awaiting first sync
+          {{else}}Last successful sync · {{template "time" $d.LastSync}}{{end}}
+        {{end}}
+      </p>
+    </div>
+    {{end}}
+    <div class="hub-detail">
+      <p>Last transfer</p>
+      <p>{{with $d.Overview.LastTransferRun}}{{template "time" .Finished}}{{else}}{{if $d.LastTransfer.IsZero}}None yet{{else}}{{template "time" $d.LastTransfer}}{{end}}{{end}}</p>
+    </div>
+    <dl class="hub-metrics">
+      <div><dt>Next check</dt><dd>{{if not $d.Automatic}}Paused{{else if $d.NextCheck.IsZero}}{{if $d.WatchError}}Unavailable{{else}}Checking{{end}}{{else}}{{template "countdown" $d.NextCheck}}{{end}}</dd></div>
+      <div>
+        <dt>Last check{{with $d.LastProbe}}: {{if .OK}}Successful{{else}}Failed{{end}}{{end}}</dt>
+        <dd>{{with $d.LastProbe}}{{template "time" .Finished}}{{else}}—{{end}}</dd>
+      </div>
+      <div><dt>Unresolved conflicts</dt><dd>{{if $d.LinkedPropagation}}{{$d.ConflictCount}}{{else}}<small>Linked propagation off</small>{{end}}</dd></div>
+    </dl>
+    <div class="hub-charts">
+      <a class="overview-chart" href="/history?filter=sync#operations">
+        <span class="chart-heading"><span class="chart-title"><strong>Revision check health</strong> <small>· 30-minute intervals</small></span><span>{{$d.Overview.CheckRate}}</span></span>
+        {{if $d.Overview.CheckHealth}}{{template "chart-marks" $d.Overview.CheckHealth}}
+        <span class="chart-sample-axis">{{template "plot-time-labels" $d.Overview.CheckTimes}}</span>
+        {{else}}<small>No revision checks in the last 24 hours</small>{{end}}
+      </a>
+      <a class="overview-chart" href="/history?filter=sync#operations">
+        <span class="chart-heading"><span class="chart-title"><strong>Sync duration</strong>{{with $d.Overview.SyncSamples}} <small>· {{.}} successful {{if eq . 1}}run{{else}}runs{{end}}</small>{{end}}</span><span>{{$d.Overview.SyncLatest}}</span></span>
+        {{if $d.Overview.SyncSamples}}
+        <span class="numeric-plot duration-plot">
+          {{template "plot-y-axis" $d.Overview.SyncScale}}
+          <svg class="plot-surface duration-chart" viewBox="0 0 400 100" preserveAspectRatio="none" role="img" aria-label="Duration of recent successful syncs">
+            {{template "plot-grid" $d.Overview.SyncScale}}
+            <polyline points="{{$d.Overview.SyncLine}}" vector-effect="non-scaling-stroke"/>
+            {{range $d.Overview.SyncPoints}}<circle cx="{{.X}}" cy="{{.Y}}" r="2"><title>{{.Label}}</title></circle>{{end}}
+          </svg>
+          {{template "plot-x-axis" $d.Overview.SyncTimes}}
+        </span>
+        <small>Avg. {{$d.Overview.SyncAverage}}</small>
+        {{else}}<small>No successful sync durations recorded</small>{{end}}
+      </a>
+    </div>
+  </div>
+  <ul class="vault-nodes">
+    {{range $d.Endpoints}}
+    <li><a href="{{.EditURL}}">
+      <div class="vault-node-name">
+        {{template "icon" "server"}}
+        <span class="vault-node-identity"><strong>{{.Name}}</strong><small title="{{.Server}}">{{serverLabel .Server}}</small></span>
+      </div>
+      <dl class="endpoint-metrics">
+        <div><dt>Vault items at last fetch</dt><dd>{{with .Inventory}}<span title="{{date .ReadAt}}">{{.Items}}</span>{{else}}—{{end}}</dd></div>
+        <div><dt>Revision request</dt><dd>{{with .Probe}}{{if .OK}}<span>{{.Millis}} ms</span>{{else}}<span class="error-text">Failed</span>{{end}}{{else}}—{{end}}</dd></div>
+      </dl>
+      {{if not .ProbedAt.IsZero}}<p class="vault-node-result">Checked {{template "time" .ProbedAt}}</p>{{end}}
+      {{if and .Result .Result.Failed}}<p class="vault-node-result error-text">Transfer stopped</p>{{end}}
+      {{if and .Result .Result.HasChanges}}
+        {{template "transfer-counts" .Result}}
+      {{else}}
+        {{if and (not .Result) $d.LatestSync $d.LatestSync.EndpointResults}}
+        <p class="vault-node-result">Not reached</p>
+        {{end}}
+        {{if not .LastReceived.IsZero}}
+        <p class="vault-node-result">Last received {{template "time" .LastReceived}}</p>
+        {{else if and .Result (not .Result.Failed)}}
+        <p class="vault-node-result">No incoming transfers</p>
+        {{end}}
+      {{end}}
+    </a></li>
+    {{end}}
+  </ul>
+  {{if and $d.LatestSync (not $d.LatestSync.EndpointResults)}}<p class="topology-note">Per-vault results are unavailable for the latest sync.</p>{{end}}
+</section>
+{{if $d.Diagnostics}}
+<details class="panel diagnostic-panel" data-dashboard-disclosure="diagnostics">
+  <summary class="panel-head"><strong>Latest diagnostics</strong><span class="status {{$d.Diagnostics.Status}}">{{$d.Diagnostics.Status}}</span></summary>
+  <div class="scroll"><table>
+    <thead><tr><th scope="col">Vault</th><th scope="col">Check</th><th scope="col">Result</th><th scope="col">Details</th></tr></thead>
+    <tbody>{{range $d.Diagnostics.Checks}}<tr><td>{{.Account}}</td><td>{{.Check}}</td><td>{{if .OK}}Pass{{else}}Fail{{end}}</td><td>{{.Detail}}</td></tr>{{end}}</tbody>
+  </table></div>
+</details>
+{{end}}
+<div class="overview-bottom">
+  {{template "overview-backups" .}}
+  {{template "overview-transfers" $d.Overview}}
+</div>
+{{end}}
+{{end}}
+
+{{define "transfer-counts"}}
+<div class="transfer-counts">
+  {{if .Items}}<span><strong>{{.Items}}</strong> {{if eq .Items 1}}item{{else}}items{{end}}</span>{{end}}
+  {{if .Updates}}<span><strong>{{.Updates}}</strong> updated</span>{{end}}
+  {{if .Trashed}}<span><strong>{{.Trashed}}</strong> moved to Trash</span>{{end}}
+  {{if .Folders}}<span><strong>{{.Folders}}</strong> {{if eq .Folders 1}}folder{{else}}folders{{end}}</span>{{end}}
+  {{if .Attachments}}<span><strong>{{.Attachments}}</strong> {{if eq .Attachments 1}}attachment{{else}}attachments{{end}}</span>{{end}}
+  {{if .Passkeys}}<span><strong>{{.Passkeys}}</strong> {{if eq .Passkeys 1}}passkey{{else}}passkeys{{end}}</span>{{end}}
+</div>
+{{end}}
+
+{{define "preview-result"}}{{$csrf := .CSRF}}{{with .Preview}}
+<div class="panel-head">
+  <p>{{template "time" .Finished}} · {{.PlannedItems}} items · {{.PlannedFolders}} folders · {{.PlannedAttachments}} attachments · {{.PlannedPasskeys}} passkeys{{if .LinksChecked}} · {{.PlannedUpdates}} edits{{if .PlannedTrash}} · {{.PlannedTrash}} to move to Trash{{end}} · {{len .Conflicts}} conflicts{{end}}</p>
+  <span class="status {{.Status}}">{{.Status}}</span>
+</div>
+{{if .Error}}<p class="panel-note preview-error error-text">{{.Error}}</p>{{end}}
+{{range .Conflicts}}<p class="panel-note error-text"><strong>{{.Name}}</strong> · {{range $i, $endpoint := .Endpoints}}{{if $i}}, {{end}}{{$endpoint}}{{end}}<br>{{.Reason}}</p>{{end}}
+{{if .Conflicts}}<form method="post" action="/operations" class="panel-note"><input type="hidden" name="csrf" value="{{$csrf}}"><button name="action" value="inspect-conflicts">Resolve conflicts</button></form>{{end}}
+{{if .Limited}}<p class="panel-note">{{.Limited}} items deferred by the import limit.</p>{{end}}
+{{if .Actions}}
+  {{$actions := .Actions}}
+  {{if gt (len $actions) 200}}{{$actions = slice $actions 0 200}}{{end}}
+  <div class="scroll"><table>
+    <thead><tr><th scope="col">Action</th><th scope="col">Name</th><th scope="col">Endpoints</th><th scope="col">Reason</th></tr></thead>
+    <tbody>{{range $actions}}<tr><td>{{.Action}} · {{.Kind}}</td><td>{{.Name}}</td><td>{{if .FromEndpoint}}{{.FromEndpoint}} → {{end}}{{.ToEndpoint}}</td><td>{{.Reason}}</td></tr>{{end}}</tbody>
+  </table></div>
+  {{if gt (len .Actions) 200}}<p class="panel-note">Showing up to 200 actions.</p>{{end}}
+{{else if and (eq .Status "success") (not .Conflicts)}}<p class="panel-note">No additions planned.</p>{{end}}
+{{end}}{{end}}
+
+{{define "conflict-result"}}{{$csrf := .CSRF}}{{with .Preview}}
+{{if .LinksChecked}}<span data-current-conflicts="{{len .Conflicts}}" hidden></span>{{end}}
+{{if $.Resolution}}
+  {{if .Error}}<p class="panel-note preview-error error-text">{{.Error}}</p>
+  {{else}}<p class="panel-note">Conflict resolved. {{.UpdatedItems}} item copies updated.</p>{{end}}
+  <form class="panel-note" method="post" action="/operations">
+    <input type="hidden" name="csrf" value="{{$csrf}}">
+    <button name="action" value="inspect-conflicts">Check remaining conflicts</button>
+  </form>
+{{else if .Error}}
+  <p class="panel-note preview-error error-text">{{.Error}}</p>
+{{else if .Conflicts}}
+  <p class="panel-note">{{len .Conflicts}} conflicts found.</p>
+  {{range .Conflicts}}
+  {{$canResolve := .CanResolve}}
+  <form class="panel-note conflict-item" method="post" action="/operations">
+    <input type="hidden" name="csrf" value="{{$csrf}}">
+    <input type="hidden" name="group" value="{{.Group}}">
+    <input type="hidden" name="stamp" value="{{.Stamp}}">
+    <fieldset>
+      <legend>{{.Name}}</legend>
+      <p>{{.Reason}}</p>
+      <div class="conflict-versions">
+      {{range .Versions}}
+        <section>
+          {{if $canResolve}}<label><input type="radio" name="version" value="{{.Role}}" required> {{.Endpoint}}</label>
+          {{else}}<strong>{{.Endpoint}}</strong>{{end}}
+          <p>{{.Name}}{{if .Folder}} · {{.Folder}}{{end}}</p>
+          {{if .Revision}}<small>{{.Revision}}</small>{{end}}
+          {{if .Contents}}<details><summary>Show item fields</summary><pre>{{.Contents}}</pre></details>{{end}}
+        </section>
+      {{end}}
+      </div>
+    </fieldset>
+    {{if .CanResolve}}<button class="primary" name="action" value="resolve-conflict">Keep selected version</button>
+    {{else}}<p>Resolve this conflict directly in the vaults.</p>{{end}}
+  </form>
+  {{end}}
+{{else}}
+  <p class="panel-note">No item conflicts found.</p>
+{{end}}
+{{end}}{{end}}

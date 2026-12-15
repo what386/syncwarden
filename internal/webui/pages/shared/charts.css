@@ -1,0 +1,27 @@
+.numeric-plot {
+  --plot-height: 96px;
+  display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: 6px;
+  min-width: 0; width: 100%; margin-block: 4px;
+}
+.plot-y-axis, .plot-x-axis, .chart-sample-axis {
+  color: var(--muted); font-size: .72rem; font-variant-numeric: tabular-nums; line-height: 1;
+}
+.plot-y-axis {
+  grid-area: 1 / 1; display: flex; flex-direction: column; align-items: flex-end; justify-content: space-between;
+  margin-block: calc(var(--plot-height) * .08 - .5em);
+}
+.plot-surface { grid-area: 1 / 2; width: 100%; height: var(--plot-height); display: block; overflow: visible; }
+.plot-x-axis, .chart-sample-axis {
+  display: flex; flex-wrap: nowrap; justify-content: space-between; gap: 3px; white-space: nowrap;
+}
+.plot-x-axis { grid-column: 2; padding: 0 .5%; }
+.plot-x-axis > span:only-child { margin-inline: auto; }
+.plot-x-centered { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); text-align: center; gap: 0; }
+.plot-grid { stroke: var(--border); stroke-width: 1px; stroke-dasharray: 3 4; }
+.plot-grid line:last-child { stroke-dasharray: none; }
+.plot-hit-area { fill: transparent; }
+.plot-bar-value { fill: var(--accent); }
+.plot-bar:hover .plot-bar-value { fill: var(--text); }
+@media (max-width: 520px) {
+  .plot-x-axis .plot-secondary { display: none; }
+}

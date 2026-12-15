@@ -1,0 +1,21 @@
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+*.egg-info/
+build/
+dist/
+bin/
+.env
+.release-state
+config.toml
+/config/
+.env.*
+backups/
+!/internal/webui/pages/backups/
+state/
+secrets/
+.bitwarden-sync/
+certificates/
+# Temporary plaintext vault exports
+bw_export_*.json

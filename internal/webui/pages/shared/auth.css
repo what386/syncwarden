@@ -1,0 +1,7 @@
+.auth-shell { padding-top: clamp(30px, 10vh, 110px); }
+.auth-panel { margin-top: 20px; padding: clamp(20px, 5vw, 32px); }
+.auth-panel h1 { font-size: 1.8rem; margin-bottom: 20px; }
+.auth-panel .primary { width: 100%; margin-top: 18px; }
+@media (max-width: 680px) {
+  .auth-shell { padding-top: 28px; }
+}

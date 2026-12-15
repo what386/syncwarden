@@ -1,0 +1,88 @@
+{{define "endpoints"}}<!doctype html>
+<html lang="en">
+<head>
+  {{template "head"}}
+  <title>Endpoints · Syncwarden</title>
+  <link rel="stylesheet" href="/assets/endpoints/endpoints.css">
+  <script src="/assets/endpoints/endpoints.js" defer></script>
+  <script src="/assets/endpoints/certificates.js" defer></script>
+</head>
+<body>
+  {{template "navigation" .}}
+  <main class="shell">
+    <header class="page-heading">
+      <div><h1>Endpoints</h1><p>Manage the vaults connected to Syncwarden.</p></div>
+      {{if .Endpoints.Cards}}
+      <div class="endpoints-toolbar-actions">
+        <button type="button" id="add-endpoint">{{template "icon" "plus"}}Add endpoint</button>
+        <button type="submit" form="endpoint-form" class="primary">Save endpoints</button>
+      </div>
+      {{end}}
+    </header>
+    {{template "page-error" .}}
+    {{$e := .Endpoints}}
+    {{if $e.Saved}}<p class="notice" role="status"><span class="dot good"></span>Endpoints saved.</p>{{end}}
+    {{if $e.Cards}}
+    <form id="endpoint-form" method="post" action="/endpoints" autocomplete="off"{{if $e.Draft}} data-draft{{end}}>
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <input type="hidden" name="revision" value="{{$e.Revision}}">
+      <div class="endpoints-grid" id="endpoint-cards">
+        {{range $e.Cards}}{{template "endpoint-card" .}}{{end}}
+      </div>
+      <template id="endpoint-template">{{template "endpoint-card" $e.Blank}}</template>
+    </form>
+    {{end}}
+  </main>
+</body>
+</html>{{end}}
+
+{{define "endpoint-card"}}
+<section id="endpoint-{{.ID}}" class="panel endpoint-card{{if .Modified}} is-modified{{end}}" data-endpoint{{if .Modified}} data-draft{{end}}>
+  <input type="hidden" name="endpoint" value="{{.ID}}">
+  <div class="endpoint-card-header">
+    <div class="endpoint-name-group">
+    {{template "icon" "server"}}
+    <input class="endpoint-name" name="endpoint.{{.ID}}.name" type="text" value="{{.Name}}" placeholder="{{.Placeholder}}" maxlength="120"
+      aria-label="Endpoint name" title="Double-click to rename, or press Enter or F2" data-endpoint-name>
+    </div>
+    <div class="endpoint-card-actions">
+      <button type="button" data-test-endpoint>Test connection</button>
+      <button type="button" data-remove-endpoint>Remove</button>
+    </div>
+  </div>
+  <p class="endpoint-url" data-endpoint-url>{{if .Server}}{{.Server}}{{else}}Server URL needed{{end}}</p>
+  <dl class="endpoint-summary">
+    <div><dt>Authentication</dt><dd>Personal API key</dd></div>
+    <div><dt>Certificate</dt><dd data-endpoint-certificate>{{.Certificate}}</dd></div>
+    <div><dt>Credentials</dt><dd>{{if .CredentialsSaved}}<span class="dot good"></span>Saved{{else}}Setup required{{end}}</dd></div>
+  </dl>
+  <p class="endpoint-feedback notice" role="status" data-connection-status hidden></p>
+  <details class="endpoint-editor" {{if or (not .CredentialsSaved) .Modified}}open{{end}}>
+  <summary>Edit configuration</summary>
+  <div class="endpoint-fields">
+  {{range .Inputs}}
+  {{if eq .Type "certificate"}}
+  <div class="field">
+    <label for="{{.Name}}">{{.Label}}</label>
+    <div class="certificate-picker">
+      <select id="{{.Name}}" name="{{.Name}}" data-ca-certificate>
+        <option value="">Use system certificates</option>
+        {{$selected := .Value}}
+        {{range .Options}}<option value="{{.Value}}" {{if eq .Value $selected}}selected{{end}}>{{.Name}}</option>{{end}}
+      </select>
+      <button type="button" data-upload-certificate aria-label="Upload a CA certificate" title="Upload a CA certificate">+</button>
+      <input type="file" data-certificate-file accept=".pem,.crt,.cer,.der" hidden>
+    </div>
+  </div>
+  <p class="endpoint-feedback notice" role="status" data-certificate-status hidden></p>
+  {{else}}
+  <label class="field" for="{{.Name}}">
+    <span>{{.Label}}</span>
+    <input id="{{.Name}}" name="{{.Name}}" type="{{.Type}}" {{if eq .Type "password"}}autocomplete="new-password" {{if .Saved}}placeholder="Saved · leave blank to keep"{{end}}{{else}}value="{{.Value}}" required{{end}}>
+  </label>
+  {{end}}
+  {{end}}
+  </div>
+  </details>
+</section>
+{{end}}

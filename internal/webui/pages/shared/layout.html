@@ -1,0 +1,48 @@
+{{define "head"}}
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/assets/shared/base.css">
+<link rel="icon" type="image/svg+xml" href="/assets/shared/favicon.svg">
+{{end}}
+
+{{define "navigation"}}
+<header class="top">
+  <a class="brand" href="/">Syncwarden</a>
+  <nav aria-label="Main navigation">
+    <a href="/" {{if eq .Page "index"}}aria-current="page"{{end}}>{{template "icon" "layout-dashboard"}}Overview</a>
+    <a href="/history" {{if eq .Page "history"}}aria-current="page"{{end}}>{{template "icon" "clock"}}History</a>
+    <a href="/backups" {{if or (eq .Page "backups") (eq .Page "restore")}}aria-current="page"{{end}}>{{template "icon" "archive"}}Backups</a>
+    <a href="/endpoints" {{if eq .Page "endpoints"}}aria-current="page"{{end}}>{{template "icon" "server"}}Endpoints</a>
+    <a href="/settings" {{if eq .Page "settings"}}aria-current="page"{{end}}>{{template "icon" "sliders-horizontal"}}Settings</a>
+  </nav>
+  <details class="profile-menu">
+    <summary aria-label="Profile" title="Profile">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true" focusable="false">
+        <circle cx="12" cy="8" r="3.5"/>
+        <path d="M5 20a7 7 0 0 1 14 0"/>
+      </svg>
+    </summary>
+    <div class="profile-dropdown">
+      <p class="profile-account">admin</p>
+      <a href="/profile/password" {{if eq .Page "password"}}aria-current="page"{{end}}>Change password</a>
+      <form method="post" action="/logout">
+        <input type="hidden" name="csrf" value="{{.CSRF}}">
+        <button type="submit">Sign out</button>
+      </form>
+    </div>
+  </details>
+</header>
+<script src="/assets/shared/navigation.js" defer></script>
+{{end}}
+
+{{define "auth-brand"}}
+<span class="brand">Syncwarden</span>
+{{end}}
+
+{{define "page-error"}}
+{{if .Error}}<p class="notice error" role="alert">{{.Error}}</p>{{end}}
+{{end}}
+
+{{define "time"}}
+{{- if .IsZero -}}—{{- else -}}<time datetime="{{.UTC.Format "2006-01-02T15:04:05Z"}}" title="{{date .}}">{{date .}}</time>{{- end -}}
+{{end}}

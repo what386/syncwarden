@@ -1,0 +1,30 @@
+{{define "login"}}<!doctype html>
+<html lang="en">
+<head>
+  {{template "head"}}
+  <title>Sign in · Syncwarden</title>
+  <link rel="stylesheet" href="/assets/shared/auth.css">
+  <link rel="stylesheet" href="/assets/login/login.css">
+</head>
+<body>
+  <main class="shell auth-shell login-shell">
+    {{template "auth-brand"}}
+    <section class="panel auth-panel">
+      <h1>Sign in</h1>
+      {{template "page-error" .}}
+      <form method="post" action="/login">
+        <input type="hidden" name="csrf" value="{{.CSRF}}">
+        <label class="field">
+          <span>Username</span>
+          <input name="username" type="text" value="admin" autocomplete="username" required>
+        </label>
+        <label class="field">
+          <span>Password</span>
+          <input name="password" type="password" autocomplete="current-password" required>
+        </label>
+        <button class="primary" type="submit">Sign in</button>
+      </form>
+    </section>
+  </main>
+</body>
+</html>{{end}}

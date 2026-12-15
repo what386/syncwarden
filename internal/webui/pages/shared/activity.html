@@ -1,0 +1,21 @@
+{{define "activity-row"}}
+<details class="activity-row">
+  <summary>
+    <span class="operation-time">{{template "time" .Finished}}</span>
+    <span><strong>{{.Type}}</strong>{{if .Trigger}}<small>{{.Trigger}}</small>{{end}}</span>
+    <span class="activity-result"><strong data-result="{{.Result}}">{{.Result}}</strong>{{if ne .Outcome "—"}}<small>{{.Outcome}}</small>{{end}}</span>
+    <small>{{if .Duration}}{{duration .Duration}}{{else}}—{{end}}</small>
+  </summary>
+  <div class="activity-details">
+    {{if and (eq .Result "Failed") .Stage}}<p class="error-text">Failed at {{stage .Stage}}</p>{{end}}
+    {{if .HasChanges}}{{template "transfer-counts" .}}{{end}}
+    {{if .RestoreTarget}}<p>Destination vault · {{.RestoreTarget}}</p>{{end}}
+    {{if .Conflicts}}<p>{{.Conflicts}} conflicts awaiting review.</p>{{end}}
+    {{if .Deferred}}<p>{{.Deferred}} items deferred by the import limit.</p>{{end}}
+    {{if .RecoveredErrors}}<p>Recovered from {{.RecoveredErrors}} {{if eq .RecoveredErrors 1}}error{{else}}errors{{end}}.</p>{{end}}
+    {{if .BackupCreated}}<p>An encrypted backup set was saved{{if .Archives}} · {{.Archives}} archives{{end}}.</p>{{end}}
+    {{range .Latency}}<p>{{.Name}} · {{if .OK}}{{.Millis}} ms{{else}}Revision request failed · {{.Millis}} ms{{end}}</p>{{end}}
+    {{if and (eq .Result "Successful") (eq .Outcome "No changes")}}<p>No changes were needed for this run.</p>{{end}}
+  </div>
+</details>
+{{end}}

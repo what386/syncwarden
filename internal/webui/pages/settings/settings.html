@@ -1,0 +1,132 @@
+{{define "settings"}}<!doctype html>
+<html lang="en">
+<head>
+  {{template "head"}}
+  <title>Settings · Syncwarden</title>
+  <link rel="stylesheet" href="/assets/settings/settings.css">
+  <script src="/assets/settings/settings.js" defer></script>
+</head>
+<body>
+  {{template "navigation" .}}
+  <main class="shell">
+    <header class="page-heading"><h1>Settings</h1></header>
+    {{template "page-error" .}}
+    {{template "settings-form" .}}
+    {{template "certificate-management" .}}
+    <p class="settings-version">{{appVersion}}</p>
+  </main>
+</body>
+</html>{{end}}
+
+{{define "settings-form"}}{{$s := .Settings}}
+{{if $s.Saved}}<p class="notice" role="status"><span class="dot good"></span>Settings saved.</p>{{end}}
+{{if $s.Sections}}
+{{if .Error}}<p class="form-help">Re-enter any credentials you changed before submitting again.</p>{{end}}
+<form id="settings-form" method="post" action="/settings" autocomplete="off">
+  <input type="hidden" name="csrf" value="{{.CSRF}}">
+  <input type="hidden" name="revision" value="{{$s.Revision}}">
+  <div class="settings-grid">
+  {{range $s.Sections}}
+    {{if eq .Title "Synchronization"}}
+    <section class="panel settings-panel">
+      <h2>{{template "icon" "refresh-cw"}}Synchronization</h2>
+      <label class="setting-switch">
+        <span><strong>Automatic synchronization</strong><small>Check vaults for changes and run scheduled backups.</small></span>
+        <input type="checkbox" role="switch" name="automatic" {{if $s.Automatic}}checked{{end}}>
+        <span class="switch-track" aria-hidden="true"></span>
+      </label>
+      <label class="setting-switch">
+        <span><strong>Propagate item edits</strong><small>Apply edits to linked copies across vaults.</small></span>
+        <input type="checkbox" role="switch" name="propagate_edits" {{if $s.PropagateEdits}}checked{{end}}>
+        <span class="switch-track" aria-hidden="true"></span>
+      </label>
+      <label class="setting-switch">
+        <span><strong>Propagate deletions</strong><small>Move unchanged linked copies to Trash after a verified backup.</small></span>
+        <input type="checkbox" role="switch" name="propagate_deletions" {{if $s.PropagateDeletions}}checked{{end}}>
+        <span class="switch-track" aria-hidden="true"></span>
+      </label>
+      {{range .Inputs}}{{template "setting-field" .}}{{end}}
+    </section>
+    {{else if eq .Title "Encrypted backups"}}
+    <section class="panel settings-panel" id="encrypted-backups">
+      <h2>{{template "icon" "archive"}}Encrypted backups</h2>
+      {{range .Inputs}}{{if eq .Key "password"}}
+        {{if .Saved}}
+        <div class="backup-password">
+          <p><span class="dot good"></span>Password configured</p>
+          <details {{if $.Error}}open{{end}}>
+            <summary>Change encryption password</summary>
+            {{template "setting-field" .}}
+          </details>
+        </div>
+        {{else}}{{template "setting-field" .}}{{end}}
+      {{end}}{{end}}
+      <h3>Retention policy</h3>
+      <div class="retention-scroll"><table class="retention-table">
+        <thead><tr><th scope="col">Period</th><th scope="col">Keep snapshots</th><th scope="col">Max age (days)</th></tr></thead>
+        <tbody>{{range .Retention}}
+          <tr>
+            <th scope="row">{{.Period}}</th>
+            <td><input type="number" inputmode="numeric" min="0" step="1" name="{{.Count.Name}}" value="{{.Count.Value}}" aria-label="{{.Period}} snapshots to keep"></td>
+            <td><input type="number" inputmode="numeric" min="1" step="1" name="{{.Age.Name}}" value="{{.Age.Value}}" aria-label="{{.Period}} maximum age in days" placeholder="No limit"></td>
+          </tr>
+        {{end}}</tbody>
+      </table></div>
+      <p class="retention-note">Set all three snapshot counts to zero to disable backups.</p>
+    </section>
+    {{else}}
+    <details class="panel settings-panel advanced-settings" {{if $.Error}}open{{end}}>
+      <summary><strong>Advanced settings</strong><small>Timeouts, retries, and synchronization limits</small></summary>
+      <div class="advanced-fields">{{range .Inputs}}{{template "setting-field" .}}{{end}}</div>
+    </details>
+    {{end}}
+  {{end}}
+  </div>
+  <div class="save-row"><span data-unsaved-settings hidden>Unsaved changes</span><button class="primary" type="submit">Save settings</button></div>
+</form>
+{{end}}
+{{end}}
+
+{{define "setting-field"}}
+  <label class="field" for="{{.Name}}">
+    <span>{{.Label}}</span>
+    <input id="{{.Name}}" name="{{.Name}}" type="{{.Type}}" {{if eq .Type "password"}}autocomplete="new-password"{{else}}value="{{.Value}}"{{end}}
+      {{if eq .Type "number"}}inputmode="numeric" min="0" step="1"{{end}} {{if .Hint}}aria-describedby="{{.Name}}-hint"{{end}}>
+    {{if .Hint}}<small id="{{.Name}}-hint">{{.Hint}}</small>{{end}}
+  </label>
+{{end}}
+
+{{define "certificate-management"}}
+<section class="panel settings-panel certificate-panel" id="ca-certificates">
+  <h2>{{template "icon" "server"}}CA certificates</h2>
+  {{if .CertificateError}}<p class="notice error" role="alert">{{.CertificateError}}</p>{{end}}
+  {{if .CertificateMessage}}<p class="notice" role="status">{{.CertificateMessage}}</p>{{end}}
+  {{$csrf := .CSRF}}
+  {{if .Settings.Certificates}}
+  <ul class="certificate-list">
+    {{range .Settings.Certificates}}
+    <li>
+      <span class="certificate-name">{{.Name}}</span>
+      {{if .InUse}}
+      <span class="certificate-in-use">In use</span>
+      {{else}}
+      <form method="post" action="/settings/certificates/remove">
+        <input type="hidden" name="csrf" value="{{$csrf}}">
+        <input type="hidden" name="certificate" value="{{.Name}}">
+        <button type="submit" aria-label="Remove {{.Name}}">Remove</button>
+      </form>
+      {{end}}
+    </li>
+    {{end}}
+  </ul>
+  {{end}}
+  <form class="certificate-upload" method="post" action="/settings/certificates" enctype="multipart/form-data">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <label class="field">
+      <span>Choose a PEM or DER CA certificate</span>
+      <input name="certificate" type="file" accept=".pem,.crt,.cer,.der" required>
+    </label>
+    <button type="submit">Upload certificate</button>
+  </form>
+</section>
+{{end}}

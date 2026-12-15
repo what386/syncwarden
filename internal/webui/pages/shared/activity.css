@@ -1,0 +1,6 @@
+.transfer-counts { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 6px; color: var(--muted); font-size: .85rem; }
+.transfer-counts strong { color: var(--text); font-variant-numeric: tabular-nums; }
+.retention-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100px, 100%), 1fr)); gap: 6px; margin: 6px 0 0; }
+.retention-summary div { border-radius: 6px; background: var(--background); padding: 6px 8px; }
+.retention-summary dt { text-transform: capitalize; color: var(--muted); }
+.retention-summary dd { margin: 0; }

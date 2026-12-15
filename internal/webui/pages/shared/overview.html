@@ -1,0 +1,94 @@
+{{define "chart-marks"}}
+<span class="chart-marks">{{range .}}<span class="{{.State}}" title="{{.Label}}" role="img" aria-label="{{.Label}}"></span>{{end}}</span>
+{{end}}
+
+{{define "countdown"}}
+<time datetime="{{.Format "2006-01-02T15:04:05Z07:00"}}" title="{{date .}}" data-countdown>{{date .}}</time>
+{{end}}
+
+{{define "retention-summary"}}
+{{if .}}
+<dl class="retention-summary">
+  {{range .}}<div><dt>{{.Period}}</dt><dd>{{.Keep}} snapshots{{if .MaxAgeDays}} <small>· {{.MaxAgeDays}} day max</small>{{end}}</dd></div>{{end}}
+</dl>
+{{else}}<p>No retention rules enabled.</p>{{end}}
+{{end}}
+
+{{define "overview-backups"}}{{$d := .Dashboard}}
+<section class="panel overview-card">
+  <div class="panel-head">
+    <h2>{{template "icon" "archive"}}Encrypted backups</h2>
+    {{if $d.BackupEnabled}}
+    <form method="post" action="/operations">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <button name="action" value="backup" {{if $d.Active}}disabled{{end}}>Back up now</button>
+    </form>
+    {{else}}<a class="button" href="/settings#encrypted-backups">Backup settings</a>{{end}}
+  </div>
+  {{if $d.BackupEnabled}}
+  <div class="overview-card-body">
+    <div class="backup-status">
+      <strong>{{if $d.BackupError}}<span class="error-text">Needs attention</span>{{else if $d.BackupDue}}Backup due{{else}}<span class="healthy">Up to date</span>{{end}}</strong>
+      {{if $d.BackupError}}<p class="error-text">{{$d.BackupError}}</p>{{end}}
+      {{if $d.NextBackup.IsZero}}{{if not $d.Automatic}}<p>Scheduled backups paused</p>{{end}}
+      {{else}}<p>Next backup window · {{template "countdown" $d.NextBackup}}</p>{{end}}
+    </div>
+    <dl class="backup-metrics">
+      <div><dt>Stored archives</dt><dd>{{if $d.Overview.ArchiveError}}—{{else}}{{$d.Overview.ArchiveCount}}{{end}}</dd></div>
+      <div><dt>Total storage</dt><dd>{{if $d.Overview.ArchiveError}}—{{else}}{{$d.Overview.ArchiveStorage}}{{end}}</dd></div>
+      <div><dt>Last backup set</dt><dd>{{if $d.Backup.Created.IsZero}}—{{else}}{{template "time" $d.Backup.Created}}{{end}}</dd></div>
+    </dl>
+    {{if $d.Overview.ArchiveError}}<p class="error-text">Could not read the backup directory.</p>
+    {{else}}
+    <a class="overview-chart archive-coverage" href="/backups">
+      <span class="chart-heading"><strong>Retained archives by day</strong><small>14 days · UTC</small></span>
+      {{range $d.Overview.ArchiveCoverage}}<span class="archive-coverage-row"><span title="{{.Name}}">{{.Name}}</span>{{template "chart-marks" .Days}}</span>{{end}}
+      <span class="chart-range"><small>{{$d.Overview.ArchiveStart}}</small><small>{{$d.Overview.ArchiveMiddle}}</small><small>{{$d.Overview.ArchiveEnd}}</small></span>
+    </a>
+    {{end}}
+    <div class="overview-archives">
+      <h3>Latest backup set</h3>
+      {{if $d.Backup.Created.IsZero}}<p class="muted">No complete backup set yet.</p>{{else}}
+      {{range $d.Endpoints}}
+      <div><span><strong>{{.Name}}</strong><small>{{if .ArchiveSize}}{{.ArchiveSize}}{{else}}Archive unavailable{{end}}</small></span>
+        {{if .ArchiveName}}<a class="button" href="/backups/archive/{{.ArchiveName}}">Download .swb</a>{{end}}
+      </div>
+      {{end}}{{end}}
+    </div>
+    <div><h3>Retention policy</h3>{{template "retention-summary" $d.Retention}}</div>
+    <a href="/backups">View backup archives</a>
+  </div>
+  {{else}}<p class="panel-note">Backups disabled.</p>{{end}}
+</section>
+{{end}}
+
+{{define "overview-transfers"}}
+<section class="panel overview-card">
+  <div class="panel-head"><h2>Transfers</h2><small>7 days · UTC</small></div>
+  <div class="overview-card-body">
+    {{$total := sum .Transfers.Items .Transfers.Updates}}
+    <dl class="transfer-total"><dt>Items transferred</dt><dd>{{$total}}</dd></dl>
+    <p class="muted">{{.TodayItems}} transferred today · UTC</p>
+    <a class="overview-chart" href="/history?filter=changes#operations" aria-label="Daily item transfers and transfer history">
+      {{template "plot-bars" .TransferPlot}}
+    </a>
+    <div class="overview-breakdown">
+      <h3>Transfer breakdown</h3>
+      <dl>
+        <div><dt>Items created</dt><dd>{{.Transfers.Items}}</dd></div>
+        <div><dt>Items updated</dt><dd>{{.Transfers.Updates}}</dd></div>
+        <div><dt>Passkeys</dt><dd>{{.Transfers.Passkeys}}</dd></div>
+        <div><dt>Attachments</dt><dd>{{.Transfers.Attachments}}</dd></div>
+        <div><dt>Folders</dt><dd>{{.Transfers.Folders}}</dd></div>
+      </dl>
+    </div>
+    {{if .Directions}}
+    <div class="overview-breakdown"><h3>Recorded transfer directions</h3><dl>
+      {{range .Directions}}<div><dt>{{.From}} → {{.To}}</dt><dd>{{.Items}}</dd></div>{{end}}
+    </dl></div>
+    {{end}}
+    {{with .LastTransferRun}}<div><h3>Last transfer</h3><p>{{template "time" .Finished}}</p>{{template "transfer-counts" .}}</div>{{end}}
+    <a href="/history?filter=changes#operations">View transfer history</a>
+  </div>
+</section>
+{{end}}

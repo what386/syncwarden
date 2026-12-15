@@ -1,0 +1,34 @@
+{{define "setup"}}<!doctype html>
+<html lang="en">
+<head>
+  {{template "head"}}
+  <title>Set up admin · Syncwarden</title>
+  <link rel="stylesheet" href="/assets/shared/auth.css">
+  <link rel="stylesheet" href="/assets/setup/setup.css">
+</head>
+<body>
+  <main class="shell auth-shell setup-shell">
+    {{template "auth-brand"}}
+    <section class="panel auth-panel">
+      <h1>Set up admin</h1>
+      {{template "page-error" .}}
+      <form method="post" action="/setup">
+        <input type="hidden" name="csrf" value="{{.CSRF}}">
+        <label class="field">
+          <span>Username</span>
+          <input name="username" type="text" value="admin" autocomplete="username" required readonly>
+        </label>
+        <label class="field">
+          <span>New password</span>
+          <input name="password" type="password" autocomplete="new-password" required>
+        </label>
+        <label class="field">
+          <span>Confirm password</span>
+          <input name="confirm_password" type="password" autocomplete="new-password" required>
+        </label>
+        <button class="primary" type="submit">Create admin account</button>
+      </form>
+    </section>
+  </main>
+</body>
+</html>{{end}}

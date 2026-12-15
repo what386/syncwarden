@@ -1,0 +1,75 @@
+{{define "restore"}}<!doctype html>
+<html lang="en">
+<head>
+  {{template "head"}}
+  <title>Restore · Syncwarden</title>
+  <link rel="stylesheet" href="/assets/backups/backups.css">
+</head>
+<body>
+  {{template "navigation" .}}
+  {{$r := .Restore}}
+  <main class="shell">
+    <header class="page-heading">
+      <div><h1>Restore</h1><p>Recover missing items from the archive created {{template "time" $r.Created}}.</p></div>
+      <a class="button" href="/backups#archives">Back to backups</a>
+    </header>
+    {{template "page-error" .}}
+    {{if $r.Result}}
+    <section class="panel restore-panel">
+      <div class="backup-panel-head"><h2>{{if eq $r.Result.Status "success"}}Restore complete{{else}}Restore result{{end}}</h2><a href="/history?type=Restore#operations">View History</a></div>
+      <div class="backup-content">
+        <p>{{$r.Result.AddedItems}} {{if eq $r.Result.AddedItems 1}}item{{else}}items{{end}}, {{$r.Result.AddedFolders}} {{if eq $r.Result.AddedFolders 1}}folder{{else}}folders{{end}}, and {{$r.Result.AddedAttachments}} {{if eq $r.Result.AddedAttachments 1}}attachment{{else}}attachments{{end}} restored to <strong>{{$r.Result.RestoreTarget}}</strong>.</p>
+        {{if $r.Result.AddedPasskeys}}<p>{{$r.Result.AddedPasskeys}} {{if eq $r.Result.AddedPasskeys 1}}passkey{{else}}passkeys{{end}} included.</p>{{end}}
+      </div>
+    </section>
+    {{end}}
+    {{if or (not $r.Result) (ne $r.Result.Status "success")}}
+    <section class="panel restore-panel">
+      <div class="backup-panel-head"><h2>Destination vault</h2></div>
+      <div class="backup-content">
+        {{if not $r.PasswordConfigured}}
+        <p>Configure the archive’s encryption password in <a href="/settings#encrypted-backups">Settings</a> to restore it.</p>
+        {{else if not $r.Destinations}}
+        <p><a href="/endpoints">Configure a vault endpoint</a> before restoring.</p>
+        {{else}}
+        <form class="restore-form" method="post" action="/backups/archive/{{$r.Archive}}/restore">
+          <input type="hidden" name="csrf" value="{{.CSRF}}">
+          <label for="restore-destination">Restore to</label>
+          <select id="restore-destination" name="destination" required>
+            <option value="">Choose a vault</option>
+            {{range $r.Destinations}}<option value="{{.Role}}" {{if eq .Role $r.Destination}}selected{{end}}>{{.Name}}</option>{{end}}
+          </select>
+          <button name="action" value="preview" {{if $r.Busy}}disabled{{end}}>Preview</button>
+        </form>
+        <p>Restore adds missing items and leaves existing items intact. Later syncs may copy the restored items to other endpoints.</p>
+        {{if $r.Busy}}<p>An operation is in progress. Return to this page when it finishes.</p>{{end}}
+        {{end}}
+      </div>
+    </section>
+    {{end}}
+    {{with $r.Preview}}
+    <section class="panel restore-panel">
+      <div class="backup-panel-head"><h2>Restore preview</h2></div>
+      <div class="backup-content">
+        <p>{{.Items}} {{if eq .Items 1}}item{{else}}items{{end}}, {{.Folders}} {{if eq .Folders 1}}folder{{else}}folders{{end}}, and {{.Attachments}} {{if eq .Attachments 1}}attachment{{else}}attachments{{end}} to restore to <strong>{{$r.DestinationName}}</strong>. {{.Existing}} {{if eq .Existing 1}}item{{else}}items{{end}} already present.</p>
+        {{if .Passkeys}}<p>{{.Passkeys}} {{if eq .Passkeys 1}}passkey{{else}}passkeys{{end}} included.</p>{{end}}
+        {{if .Review}}
+        <details>
+          <summary>{{len .Review}} {{if eq (len .Review) 1}}item needs{{else}}items need{{end}} review and will be skipped</summary>
+          <ul>{{range .Review}}<li>{{.}}</li>{{end}}</ul>
+        </details>
+        {{end}}
+        {{if $r.Approval}}
+        <form method="post" action="/backups/archive/{{$r.Archive}}/restore">
+          <input type="hidden" name="csrf" value="{{$.CSRF}}">
+          <input type="hidden" name="destination" value="{{$r.Destination}}">
+          <input type="hidden" name="approval" value="{{$r.Approval}}">
+          <button name="action" value="restore" class="primary">Restore</button>
+        </form>
+        {{else}}<p>No missing items are ready to restore.</p>{{end}}
+      </div>
+    </section>
+    {{end}}
+  </main>
+</body>
+</html>{{end}}

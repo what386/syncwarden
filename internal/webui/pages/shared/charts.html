@@ -1,0 +1,35 @@
+{{define "plot-y-axis"}}
+<span class="plot-y-axis">{{range .Ticks}}<span>{{.Label}}</span>{{end}}</span>
+{{end}}
+
+{{define "plot-grid"}}
+<g class="plot-grid">
+  {{range .Ticks}}<line x1="2" x2="398" y1="{{.Y}}" y2="{{.Y}}" vector-effect="non-scaling-stroke"/>{{end}}
+</g>
+{{end}}
+
+{{define "plot-time-labels"}}
+{{range .}}
+  <span {{if .Secondary}}class="plot-secondary"{{end}}>
+    {{if .Clock.IsZero}}{{.Label}}{{else}}<time datetime="{{.Clock.UTC.Format "2006-01-02T15:04:05Z"}}" title="{{date .Clock}}" data-chart-clock>{{.Clock.UTC.Format "15:04"}}</time>{{end}}
+  </span>
+{{end}}
+{{end}}
+
+{{define "plot-x-axis"}}
+<span class="plot-x-axis">{{template "plot-time-labels" .}}</span>
+{{end}}
+
+{{define "plot-bars"}}
+<span class="numeric-plot numeric-bar-plot">
+  {{template "plot-y-axis" .Scale}}
+  <svg class="plot-surface" viewBox="0 0 400 100" preserveAspectRatio="none" role="img" aria-label="{{.Label}}">
+    {{template "plot-grid" .Scale}}
+    {{range .Bars}}<g class="plot-bar"><title>{{.Label}}</title>
+      <rect class="plot-hit-area" x="{{.SlotX}}" y="8" width="{{.SlotWidth}}" height="84"/>
+      <rect class="plot-bar-value" x="{{.X}}" y="{{.Y}}" width="{{.Width}}" height="{{.Height}}" rx="2"/>
+    </g>{{end}}
+  </svg>
+  <span class="plot-x-axis{{if .Centered}} plot-x-centered{{end}}">{{template "plot-time-labels" .Times}}</span>
+</span>
+{{end}}

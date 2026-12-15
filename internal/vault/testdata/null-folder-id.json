@@ -1,0 +1,101 @@
+{
+  "folders": [
+    {
+      "object": "folder",
+      "id": "folder-work",
+      "name": "Work"
+    },
+    {
+      "object": "folder",
+      "id": null,
+      "name": "No Folder"
+    }
+  ],
+  "items": [
+    {
+      "object": "item",
+      "id": "login",
+      "type": 1,
+      "name": "Login",
+      "folderId": "folder-work",
+      "revisionDate": "2026-01-01T00:00:00.000Z",
+      "login": {
+        "username": "fixture",
+        "password": "synthetic password",
+        "uris": [
+          {
+            "uri": "https://example.invalid",
+            "match": null
+          }
+        ],
+        "fido2Credentials": [
+          {
+            "credentialId": "synthetic-credential",
+            "keyType": "public-key",
+            "keyAlgorithm": "ECDSA",
+            "keyCurve": "P-256",
+            "keyValue": "synthetic private key",
+            "rpId": "example.invalid",
+            "creationDate": "2026-01-01T00:00:00.000Z",
+            "counter": "0",
+            "discoverable": "true"
+          }
+        ]
+      }
+    },
+    {
+      "object": "item",
+      "id": "note",
+      "type": 2,
+      "name": "",
+      "secureNote": {
+        "type": 0
+      },
+      "notes": "Synthetic blank-title note"
+    },
+    {
+      "object": "item",
+      "id": "card",
+      "type": 3,
+      "name": "Card",
+      "card": {
+        "number": "4111111111111111",
+        "code": "123"
+      }
+    },
+    {
+      "object": "item",
+      "id": "identity",
+      "type": 4,
+      "name": "Identity",
+      "identity": {
+        "firstName": "Fixture"
+      }
+    },
+    {
+      "object": "item",
+      "id": "ssh",
+      "type": 5,
+      "name": "SSH",
+      "sshKey": {
+        "privateKey": "synthetic SSH private key",
+        "publicKey": "ssh-ed25519 synthetic",
+        "keyFingerprint": "SHA256:synthetic"
+      }
+    },
+    {
+      "object": "item",
+      "id": "org",
+      "type": 1,
+      "organizationId": "org-id",
+      "name": null
+    },
+    {
+      "object": "item",
+      "id": "trash",
+      "type": 1,
+      "deletedDate": "2026-01-01",
+      "name": null
+    }
+  ]
+}
