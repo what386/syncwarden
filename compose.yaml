@@ -1,25 +1,12 @@
-name: syncwarden
+---
 services:
   syncwarden:
     image: syncwarden:local
     volumes:
-      - type: volume
-        source: config
-        target: /config
-      - type: volume
-        source: state
-        target: /data/state
-      - type: volume
-        source: backups
-        target: /data/backups
-    environment:
-      SYNCWARDEN_WEB_LISTEN: ":8787"
+      - ./config:/config
+      - ./state:/data/state
+      - ./backups:/data/backups
     ports:
-      - "127.0.0.1:8787:8787"
-    command: ["web"]
+      - "8787:8787"
     restart: unless-stopped
     stop_grace_period: 5m
-volumes:
-  config:
-  state:
-  backups:

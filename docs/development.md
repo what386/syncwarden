@@ -137,6 +137,7 @@ repository's built-in `GITHUB_TOKEN` to publish.
 [GitHub Container Registry documentation](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry)
 
 For a local container check, build the image used by the checked-in Compose file.
+Create the storage directories as shown in the [installation instructions](../README.md#docker-compose).
 Use `just start` for normal development with the local binary.
 
 ```sh
@@ -144,5 +145,5 @@ docker build -t syncwarden:local .
 docker compose up -d --pull never
 ```
 
-The CI container job runs this flow against fresh named volumes, checks that
+The CI container job runs this flow against fresh storage directories, checks that
 the admin setup page loads, and verifies write access as the image user.

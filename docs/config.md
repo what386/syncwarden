@@ -36,22 +36,22 @@ Choose **Save settings** to apply changes.
 
 ## Docker Compose
 
-Compose publishes port 8787 on the Docker host's loopback interface. Edit the
-`ports` entry to change the host port. For HTTPS access through a reverse proxy,
-finish admin setup from loopback first. Configure the proxy to preserve the
-public `Host` header and send `X-Forwarded-Proto: https`.
+Compose publishes port 8787 on the Docker host. Edit the `ports` entry to change
+the host port or bind to a specific interface. Restrict access before creating
+the admin account. For HTTPS access through a reverse proxy, preserve the public
+`Host` header and send `X-Forwarded-Proto: https`.
 
-| Compose volume | Container directory | Contents |
+| Host directory | Container directory | Contents |
 | --- | --- | --- |
-| `config` | `/config` | Settings, admin password hash, and uploaded certificates |
-| `state` | `/data/state` | Sync and backup records, CLI profiles, and working files |
-| `backups` | `/data/backups` | Completed encrypted archives |
+| `./config` | `/config` | Settings, admin password hash, and uploaded certificates |
+| `./state` | `/data/state` | Sync and backup records, CLI profiles, and working files |
+| `./backups` | `/data/backups` | Completed encrypted archives |
 
-Docker creates these volumes on startup. To keep archives on a separate disk,
-change the mount targeting `/data/backups` to `type: bind` and set its
-`source` to the host directory, such as `/mnt/backups/syncwarden`. Make the host
-directory writable by the container, which runs as UID and GID 1000 in the
-release image.
+Create the host directories with write access for UID and GID 1000 before
+starting the release image. To keep archives on a separate disk, replace
+`./backups` in the Compose file with a path such as `/mnt/backups/syncwarden`.
+If you used the earlier named-volume Compose file, copy its data into these
+directories before switching.
 
 Increase `stop_grace_period` if syncs or backups need more than five minutes to
 finish during shutdown.

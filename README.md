@@ -7,15 +7,17 @@ Use the web interface to preview changes, sync vaults, and manage encrypted back
 
 ### Docker Compose
 
-Download `compose.yaml` from a Syncwarden release. Run this command in the
+Download `compose.yaml` from a Syncwarden release. Run these commands in the
 directory where you saved it.
 
 ```sh
+sudo install -d -m 0700 -o 1000 -g 1000 config state backups
 docker compose up -d
 ```
 
-Docker pulls the versioned image and creates the storage volumes. Open
-[http://localhost:8787](http://localhost:8787) on the Docker host.
+Docker pulls the versioned image. Open [http://localhost:8787](http://localhost:8787)
+on the Docker host or use the host's address from a trusted network. Limit
+access to port 8787 before creating the admin account.
 For remote access and storage paths, see the [configuration reference](docs/config.md#docker-compose).
 
 ### Run locally

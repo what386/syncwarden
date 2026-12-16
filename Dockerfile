@@ -16,7 +16,8 @@ ARG BW_CLI_VERSION=2026.11.2
 ARG APP_UID=1000
 ARG APP_GID=1000
 ENV SYNCWARDEN_DEFAULT_STATE_DIR=/data/state \
-    SYNCWARDEN_DEFAULT_BACKUP_DIR=/data/backups
+    SYNCWARDEN_DEFAULT_BACKUP_DIR=/data/backups \
+    SYNCWARDEN_WEB_LISTEN=:8787
 RUN npm install --global @bitwarden/cli@${BW_CLI_VERSION} \
     && apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates \
@@ -31,4 +32,4 @@ COPY --from=builder /syncwarden /usr/local/bin/syncwarden
 WORKDIR /
 USER syncwarden
 ENTRYPOINT ["syncwarden"]
-CMD ["run"]
+CMD ["web"]

@@ -35,10 +35,11 @@ jobs:
           version=$(sed -n 's/^const Value = "\([^"]*\)"$/\1/p' internal/version/version.go)
           docker build --build-arg REVISION="$GITHUB_SHA" -t syncwarden:local .
           test "$(docker run --rm syncwarden:local --version)" = "syncwarden v$version (${GITHUB_SHA:0:7})"
-      - name: Start with empty named volumes
+      - name: Start with empty storage directories
         run: |
           docker compose config --format json |
-            jq -e '[.services.syncwarden.volumes[].type] == ["volume", "volume", "volume"]' >/dev/null
+            jq -e '[.services.syncwarden.volumes[].type] == ["bind", "bind", "bind"]' >/dev/null
+          sudo install -d -m 0700 -o 1000 -g 1000 config state backups
           docker compose up -d --pull never
       - name: Check first-run setup and write access
         run: |
@@ -51,7 +52,7 @@ jobs:
         run: docker compose logs
       - name: Remove the test stack
         if: always()
-        run: docker compose down --volumes
+        run: docker compose down
   vaultwarden:
     runs-on: ubuntu-latest
     timeout-minutes: 30
