@@ -10,8 +10,8 @@ jobs:
   go:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
       - name: Check Go formatting
@@ -30,7 +30,7 @@ jobs:
     env:
       COMPOSE_PROJECT_NAME: syncwarden-smoke
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Build the container
         run: |
           version=$(sed -n 's/^const Value = "\([^"]*\)"$/\1/p' internal/version/version.go)
@@ -60,13 +60,13 @@ jobs:
       SYNCWARDEN_TEST_ENGINE: docker
       SYNCWARDEN_TEST_IMAGE: vaultwarden/server:1.37.5
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
-          node-version: '22'
+          node-version: '26'
       - name: Install the bundled Bitwarden CLI version
         run: |
           version=$(sed -n 's/^ARG BW_CLI_VERSION=//p' Dockerfile)

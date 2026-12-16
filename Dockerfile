@@ -1,4 +1,4 @@
-FROM --platform=$BUILDPLATFORM golang:1.26.3-bookworm AS builder
+FROM --platform=$BUILDPLATFORM golang:1.27.5-bookworm AS builder
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
@@ -11,7 +11,7 @@ RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath \
     -ldflags="-s -w -X syncwarden/internal/version.revision=$REVISION" \
     -o /syncwarden ./cmd/syncwarden
 
-FROM node:22-bookworm-slim
+FROM node:26-bookworm-slim
 ARG BW_CLI_VERSION=2026.11.2
 ARG APP_UID=1000
 ARG APP_GID=1000
