@@ -1,0 +1,12 @@
+---
+services:
+  syncwarden:
+    image: ghcr.io/what386/syncwarden:latest
+    volumes:
+      - ./config:/config
+      - ./state:/data/state
+      - ./backups:/data/backups
+    ports:
+      - "8787:8787"
+    restart: unless-stopped
+    stop_grace_period: 5m

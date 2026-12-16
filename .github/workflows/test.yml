@@ -27,6 +27,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
+      COMPOSE_FILE: compose.yaml
       COMPOSE_PROJECT_NAME: syncwarden-smoke
     steps:
       - uses: actions/checkout@v7

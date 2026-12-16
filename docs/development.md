@@ -128,8 +128,9 @@ The release tag must match that version with a `v` prefix.
 
 CI runs the test suite on branch pushes and pull requests. The release workflow
 handles version tags such as `v1.2.3`. It pushes Linux AMD64 and ARM64 images to
-`ghcr.io/<owner>/<repository>` and attaches a `compose.yaml` with the tagged
-image reference to the GitHub release.
+`ghcr.io/<owner>/<repository>`. Each image gets the version tag. Stable
+versions also update `:latest`, which is what the downloadable
+`docker-compose.yaml` uses.
 
 On the first publish, set the GHCR package visibility to **Public** if users
 should be able to pull the image without signing in. The workflow uses the
@@ -142,7 +143,7 @@ Use `just start` for normal development with the local binary.
 
 ```sh
 docker build -t syncwarden:local .
-docker compose up -d --pull never
+docker compose -f compose.yaml up -d --pull never
 ```
 
 The CI container job runs this flow against fresh storage directories, checks that
