@@ -82,8 +82,31 @@ func (e *environment) account(role string) *account {
 	if err != nil {
 		e.t.Fatal(err)
 	}
-	registration, _ := json.Marshal(vault.Object{"email": email, "name": "Syncwarden fixture " + role, "masterPasswordHash": hash, "key": encrypt(stretched, key), "kdf": 0, "kdfIterations": 600000, "keys": vault.Object{"publicKey": base64.StdEncoding.EncodeToString(public), "encryptedPrivateKey": encrypt(key, private)}})
-	e.request("POST", endpoint+"/identity/accounts/register", "", "application/json", registration)
+	signup, _ := json.Marshal(vault.Object{"email": email, "name": "Syncwarden fixture " + role})
+	const registerPath = "/identity/accounts/register"
+	response := e.requestBody("POST", endpoint+registerPath+"/send-verification-email", "", "application/json", signup)
+	var verificationToken string
+	if err := json.Unmarshal(response, &verificationToken); err != nil {
+		e.t.Fatalf("decode fixture registration token: %v", err)
+	}
+	if verificationToken == "" {
+		e.t.Fatal("fixture registration returned no verification token")
+	}
+	kdf := vault.Object{"kdfType": 0, "iterations": 600000}
+	registration, _ := json.Marshal(vault.Object{
+		"email":                  email,
+		"emailVerificationToken": verificationToken,
+		"masterPasswordAuthentication": vault.Object{
+			"kdf": kdf, "salt": email, "hash": hash,
+		},
+		"masterPasswordUnlock": vault.Object{
+			"kdf": kdf, "salt": email, "key": encrypt(stretched, key),
+		},
+		"keys": vault.Object{
+			"publicKey": base64.StdEncoding.EncodeToString(public), "encryptedPrivateKey": encrypt(key, private),
+		},
+	})
+	e.request("POST", endpoint+registerPath+"/finish", "", "application/json", registration)
 	form := url.Values{"grant_type": {"password"}, "scope": {"api offline_access"}, "client_id": {"cli"}, "username": {email}, "password": {hash}, "deviceType": {"8"}, "deviceIdentifier": {syncing.DeviceID(email)}, "deviceName": {"syncwarden-e2e"}}
 	auth := e.request("POST", endpoint+"/identity/connect/token", "", "application/x-www-form-urlencoded", []byte(form.Encode()))
 	token := vault.Text(auth["access_token"])
