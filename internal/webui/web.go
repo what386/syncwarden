@@ -349,7 +349,8 @@ func (u *ui) handler() http.Handler {
 		w.Header().Set("Cache-Control", "no-store")
 		w.Header().Set("Content-Security-Policy", "default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'")
 		w.Header().Set("X-Content-Type-Options", "nosniff")
-		w.Header().Set("Referrer-Policy", "no-referrer")
+		// Keep the Origin header on same-origin form posts, including plain HTTP.
+		w.Header().Set("Referrer-Policy", "same-origin")
 		protected.ServeHTTP(w, r)
 	})
 }

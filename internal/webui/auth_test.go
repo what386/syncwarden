@@ -25,6 +25,7 @@ func responseCookie(t *testing.T, response *httptest.ResponseRecorder, name stri
 
 func TestFirstRunAdminSetupAndSignIn(t *testing.T) {
 	const password = "x"
+	const origin = "http://syncwarden.local"
 	u := emptyTestUI(t)
 	handler := u.handler()
 	other, err := services.OpenAuth(u.file)
@@ -40,6 +41,9 @@ func TestFirstRunAdminSetupAndSignIn(t *testing.T) {
 		t.Fatalf("unauthenticated operation: %d", got)
 	}
 	res = request(handler, "GET", "/setup", nil, nil, "")
+	if policy := res.Header().Get("Referrer-Policy"); policy != "same-origin" {
+		t.Fatalf("setup form requires a policy that preserves its same-origin Origin header, got %q", policy)
+	}
 	form := responseCookie(t, res, formCookie)
 	if res.Code != http.StatusOK || !strings.Contains(res.Body.String(), "Create admin account") ||
 		!strings.Contains(res.Body.String(), "/assets/setup/setup.css") ||
@@ -66,7 +70,7 @@ func TestFirstRunAdminSetupAndSignIn(t *testing.T) {
 	if _, err := os.Stat(storage.AdminPath(u.file)); !errors.Is(err, os.ErrNotExist) {
 		t.Fatalf("failed setup should not create a file: %v", err)
 	}
-	res = request(handler, "POST", "/setup", values, form, "")
+	res = request(handler, "POST", "/setup", values, form, origin)
 	if res.Code != http.StatusSeeOther || res.Header().Get("Location") != "/" {
 		t.Fatalf("create admin: %d %s", res.Code, res.Body)
 	}
@@ -106,7 +110,7 @@ func TestFirstRunAdminSetupAndSignIn(t *testing.T) {
 	}
 	form = responseCookie(t, res, formCookie)
 	values = url.Values{"csrf": {form.Value}, "username": {"admin"}, "password": {password}}
-	res = request(handler, "POST", "/login", values, form, "")
+	res = request(handler, "POST", "/login", values, form, origin)
 	if res.Code != http.StatusSeeOther || res.Header().Get("Location") != "/" {
 		t.Fatalf("sign in after restart: %d %s", res.Code, res.Body)
 	}
