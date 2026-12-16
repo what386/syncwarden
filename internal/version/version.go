@@ -3,7 +3,7 @@ package version
 
 import "runtime/debug"
 
-const Value = "0.1.0"
+const Value = "0.1.1"
 
 var revision string
 
