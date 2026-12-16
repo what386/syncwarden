@@ -54,8 +54,10 @@ is explicitly enabled, so a missing prerequisite cannot silently count as a pass
 Provisioning follows Bitwarden's PBKDF2 master-key/password hash, HKDF expansion,
 and type-2 AES-CBC/HMAC encrypted user-key format. RSA and passkey material are
 generated at runtime. No real credentials or large fixture binaries are committed.
-The fixture uses Vaultwarden's [identity registration route](https://github.com/dani-garcia/vaultwarden/blob/1.37.5/src/api/identity.rs)
-and [account API-key route](https://github.com/dani-garcia/vaultwarden/blob/1.37.5/src/api/core/accounts.rs).
+The fixture requests a verification token and finishes registration through
+[Vaultwarden's identity API](https://github.com/dani-garcia/vaultwarden/blob/1.37.5/src/api/identity.rs#L948-L1039).
+It then signs in and provisions a personal API key through the
+[account API](https://github.com/dani-garcia/vaultwarden/blob/1.37.5/src/api/core/accounts.rs#L1373-L1392).
 
 Set `SYNCWARDEN_TEST_IMAGE` to select another container image locally. This changes only the image used
 for newly created owned containers; external vault URLs remain unsupported.

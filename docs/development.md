@@ -126,8 +126,8 @@ under `fuzz/testdata/fuzz/`. Keep new seeds and reproductions synthetic.
 The application version is defined in [internal/version/version.go](../internal/version/version.go).
 The release tag must match that version with a `v` prefix.
 
-The release workflow runs the regular CI suite for version tags such as
-`v1.2.3`. After the checks pass, it pushes Linux AMD64 and ARM64 images to
+CI runs the test suite on branch pushes and pull requests. The release workflow
+handles version tags such as `v1.2.3`. It pushes Linux AMD64 and ARM64 images to
 `ghcr.io/<owner>/<repository>` and attaches a `compose.yaml` with the tagged
 image reference to the GitHub release.
 

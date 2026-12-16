@@ -181,6 +181,19 @@ func (e *environment) tlsEndpoint(role, endpoint string) (string, string) {
 
 func (e *environment) request(method, address, token, contentType string, body []byte) vault.Object {
 	e.t.Helper()
+	data := e.requestBody(method, address, token, contentType, body)
+	if len(data) == 0 {
+		return nil
+	}
+	var result vault.Object
+	if err := json.Unmarshal(data, &result); err != nil {
+		e.t.Fatalf("decode fixture API %s %s: %v", method, address, err)
+	}
+	return result
+}
+
+func (e *environment) requestBody(method, address, token, contentType string, body []byte) []byte {
+	e.t.Helper()
 	req, err := http.NewRequest(method, address, bytes.NewReader(body))
 	if err != nil {
 		e.t.Fatal(err)
@@ -188,6 +201,7 @@ func (e *environment) request(method, address, token, contentType string, body [
 	if contentType != "" {
 		req.Header.Set("Content-Type", contentType)
 	}
+	req.Header.Set("Accept", "application/json")
 	req.Header.Set("Bitwarden-Client-Version", e.cliVersion)
 	if token != "" {
 		req.Header.Set("Authorization", "Bearer "+token)
@@ -204,14 +218,7 @@ func (e *environment) request(method, address, token, contentType string, body [
 	if res.StatusCode < 200 || res.StatusCode >= 300 {
 		e.t.Fatalf("fixture API %s %s: HTTP %d: %s", method, address, res.StatusCode, data)
 	}
-	if len(data) == 0 {
-		return nil
-	}
-	var result vault.Object
-	if err := json.Unmarshal(data, &result); err != nil {
-		e.t.Fatal(err)
-	}
-	return result
+	return data
 }
 
 type account struct {
