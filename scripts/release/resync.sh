@@ -1,18 +1,29 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# shellcheck source=scripts/release/common.sh
-source "${BASH_SOURCE[0]%/*}/common.sh"
+readonly RED="\033[0;31m"
+readonly GREEN="\033[0;32m"
+readonly BLUE="\033[0;34m"
+readonly NC="\033[0m"
 
-if [[ $# != 0 ]]; then
-    release_error 'Usage: resync'
+if [[ "$(git branch --show-current)" != "dev" ]]; then
+    echo -e "${RED}Not on dev branch${NC}"
+    exit 1
 fi
-release_root
-require_release_branch
-if [[ $branch != dev ]]; then
-    release_error 'Switch to dev to resync it with origin/main.'
-fi
-require_clean_tree
-commit=$(git rev-parse HEAD)
-git push --atomic origin "$commit:refs/heads/dev" "$commit:refs/heads/main"
-printf 'Updated origin/dev and origin/main from dev.\n'
+
+echo -e "${BLUE}Pushing dev to origin...${NC}"
+
+git push origin dev
+
+echo -e "${BLUE}Merging dev into main...${NC}"
+
+git checkout main
+git merge dev -m "Merge dev into main"
+
+echo -e "${BLUE}Pushing main to origin...${NC}"
+
+git push origin main
+
+echo -e "${GREEN}Promoted dev to main.${NC}"
+
+git switch dev

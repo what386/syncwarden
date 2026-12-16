@@ -1,21 +1,41 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# shellcheck source=scripts/release/common.sh
-source "${BASH_SOURCE[0]%/*}/common.sh"
+readonly RED="\033[0;31m"
+readonly GREEN="\033[0;32m"
+readonly BLUE="\033[0;34m"
+readonly NC="\033[0m"
 
-if [[ $# != 0 ]]; then
-    release_error 'Usage: promote'
+if [[ ! -r .release-state ]] || [[ "$(<.release-state)" != "prepared" ]]; then
+    echo -e "${RED}Invalid release state: should be 'prepared'${NC}"
+    exit 1
 fi
-release_root
-require_release_branch
-require_clean_tree
-read_release_state prepared
 
-if [[ $branch == dev ]]; then
-    git push --atomic origin "$commit:refs/heads/dev" "$commit:refs/heads/main"
-else
-    git push origin "$commit:refs/heads/main"
+if [[ "$(git branch --show-current)" != "dev" ]]; then
+    echo -e "${RED}Not on dev branch${NC}"
+    exit 1
 fi
-save_release_state promoted
-printf 'Promoted %s to origin/main.\n' "$version"
+
+if [[ -n "$(git status --porcelain)" ]]; then
+    echo -e "${RED}Working tree must be clean before promoting a release.${NC}"
+    exit 1
+fi
+
+just verify-release
+
+echo -e "${BLUE}Pushing dev to origin...${NC}"
+
+git push origin dev
+
+echo -e "${BLUE}Merging dev into main...${NC}"
+
+git switch main
+git merge dev -m "Merge dev into main"
+
+echo -e "${BLUE}Pushing main to origin...${NC}"
+
+git push origin main
+
+printf "promoted" > .release-state
+
+echo -e "${GREEN}Promoted dev to main.${NC}"

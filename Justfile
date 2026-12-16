@@ -55,6 +55,8 @@ check: fmt-check vet test-race build
 test-e2e:
     go test -tags=e2e ./tests/e2e -v -count=1 -timeout=25m
 
+verify-release: check
+
 [positional-arguments]
 prepare version:
     scripts/release/prepare.sh "$1"
@@ -65,6 +67,8 @@ promote:
 [positional-arguments]
 publish version:
     scripts/release/publish.sh "$1"
+    git switch dev
+    printf "ready" > .release-state
 
 resync:
     scripts/release/resync.sh
