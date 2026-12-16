@@ -101,8 +101,8 @@ just test-e2e
 The opt-in end-to-end suite builds Syncwarden and uses the real Bitwarden CLI
 against two or three disposable Vaultwarden instances. It covers sync, stale
 conflict and restore confirmations, backup recovery, and deletion propagation.
-It requires Docker or Podman and `bw` on PATH. CI runs a separate CLI and server
-version matrix. See the [end-to-end test harness](../tests/e2e/README.md) for
+It requires Docker or Podman and `bw` on PATH. CI tests the CLI version shipped in
+the application image against a pinned Vaultwarden release. See the [end-to-end test harness](../tests/e2e/README.md) for
 commands, prerequisites, and fixture isolation.
 
 ## Vault-content fuzzing

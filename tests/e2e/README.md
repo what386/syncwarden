@@ -1,17 +1,17 @@
 # Disposable Vaultwarden tests
 
 These opt-in tests build the Go executable, launch two or three independent
-`vaultwarden/server:1.35.4` containers, register synthetic accounts, and run the real
+`vaultwarden/server:1.37.5` containers, register synthetic accounts, and run the real
 Bitwarden CLI. They take their structure from `../upstream-rs/tests/framework`:
 isolated state, bounded commands and readiness checks, real mutations followed by
 persisted readbacks, and cleanup on failures.
 
 Prerequisites: Go 1.26+, a running Docker or Podman engine, and `bw` on PATH
-(CI and the application image pin `@bitwarden/cli@2025.12.0`). Pull the image first
+(CI uses the CLI version pinned in the [Dockerfile](../../Dockerfile)). Pull the image first
 if your connection is slow:
 
 ```sh
-docker pull vaultwarden/server:1.35.4
+docker pull vaultwarden/server:1.37.5
 go test -tags=e2e ./tests/e2e -v -count=1 -timeout=25m
 # Select Podman explicitly:
 SYNCWARDEN_TEST_ENGINE=podman go test -tags=e2e ./tests/e2e -v -count=1 -timeout=25m
@@ -54,10 +54,8 @@ is explicitly enabled, so a missing prerequisite cannot silently count as a pass
 Provisioning follows Bitwarden's PBKDF2 master-key/password hash, HKDF expansion,
 and type-2 AES-CBC/HMAC encrypted user-key format. RSA and passkey material are
 generated at runtime. No real credentials or large fixture binaries are committed.
-The fixture uses Vaultwarden's [identity registration route](https://github.com/dani-garcia/vaultwarden/blob/1.35.4/src/api/identity.rs)
-and [account API-key route](https://github.com/dani-garcia/vaultwarden/blob/1.35.4/src/api/core/accounts.rs).
+The fixture uses Vaultwarden's [identity registration route](https://github.com/dani-garcia/vaultwarden/blob/1.37.5/src/api/identity.rs)
+and [account API-key route](https://github.com/dani-garcia/vaultwarden/blob/1.37.5/src/api/core/accounts.rs).
 
-CI runs all combinations of CLI `2025.12.0` / `2026.1.0` and Vaultwarden `1.34.3` /
-`1.35.4`. Select another container image locally with, for example,
-`SYNCWARDEN_TEST_IMAGE=vaultwarden/server:1.34.3`. This changes only the image used
+Set `SYNCWARDEN_TEST_IMAGE` to select another container image locally. This changes only the image used
 for newly created owned containers; external vault URLs remain unsupported.

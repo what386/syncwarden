@@ -25,9 +25,7 @@ jobs:
       - name: Prepare the release Compose file
         id: package
         run: |
-          # shellcheck source=scripts/release/common.sh
-          source scripts/release/common.sh
-          if ! valid_release_tag "$GITHUB_REF_NAME"; then
+          if [[ ! $GITHUB_REF_NAME =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9]+([.-][A-Za-z0-9]+)*)?$ || ${#GITHUB_REF_NAME} -gt 128 ]]; then
             printf 'Unsupported release tag: %s\n' "$GITHUB_REF_NAME" >&2
             exit 1
           fi

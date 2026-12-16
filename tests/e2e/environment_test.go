@@ -27,7 +27,7 @@ import (
 	"syncwarden/internal/vault"
 )
 
-const vaultwardenImage = "vaultwarden/server:1.35.4"
+const vaultwardenImage = "vaultwarden/server:1.37.5"
 
 // An environment owns every endpoint. No external vault URL or user config is accepted.
 type environment struct {
@@ -134,6 +134,7 @@ func (e *environment) container(role string) (string, string) {
 	})
 	e.run(3*time.Minute, nil, e.engine, "run", "--detach", "--name", name, "--label", "syncwarden.test="+name,
 		"--publish", "127.0.0.1::80", "--env", "SIGNUPS_ALLOWED=true", "--env", "SIGNUPS_VERIFY=false",
+		"--env", "I_REALLY_WANT_VOLATILE_STORAGE=true",
 		"--env", "ROCKET_PORT=80", "--env", "LOGIN_RATELIMIT_MAX_BURST=1000", e.image)
 	port := strings.TrimSpace(string(e.run(15*time.Second, nil, e.engine, "port", name, "80/tcp")))
 	if !strings.HasPrefix(port, "127.0.0.1:") || strings.ContainsAny(port, "\r\n") {
