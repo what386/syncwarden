@@ -6,3 +6,10 @@
 
 ## Tasks
 
+
+## Completed
+
+- [x] compose file is less wack
+      @created 2026-12-16 01:45
+      @completed 2026-12-16 01:45
+
